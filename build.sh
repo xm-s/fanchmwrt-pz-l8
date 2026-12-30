@@ -41,20 +41,22 @@ ls -lh files/lib/firmware/ath11k/*/hw1.0/board-2.bin
 echo "=== [5/7] Update feeds ==="
 ./scripts/feeds update -a
 ./scripts/feeds install -a
+# Upstream FanchmWrt feeds contain a few packages with broken Kconfig DEPENDS
+# (self-dependency or select/depends cycle) that make defconfig fail. Drop
+# their symlinks; none of them are needed for the PZ-L8 image.
+for bad in luci-app-weechat luci-app-fwx-topology dnsdist dnsdist-full snort3 knot-resolver openappid; do
+  find package/feeds -maxdepth 3 -type l -name "$bad" -exec rm -f {} + 2>/dev/null || true
+done
 
 echo "=== [6/7] Generate .config for cmcc_pz-l8 ==="
 cat > .config <<'EOF'
 CONFIG_TARGET_qualcommax=y
 CONFIG_TARGET_qualcommax_ipq50xx=y
-CONFIG_TARGET_DEVICE_qualcommax_ipq50xx_DEVICE_cmcc_pz-l8=y
+CONFIG_TARGET_qualcommax_ipq50xx_DEVICE_cmcc_pz-l8=y
 CONFIG_DEVEL=y
 CONFIG_CCACHE=y
 EOF
-# Upstream FanchmWrt feeds contain a few packages with self-referential Kconfig
-# DEPENDS (luci-app-weechat, snort3, dnsdist-full, knot-resolver, openappid).
-# kconfig prints "recursive dependency detected" and returns 1 although
-# ".config" is written correctly, so tolerate that exit code and verify below.
-make defconfig || true
+make defconfig
 
 enable_if_exists() {
   local sym="$1"
@@ -86,10 +88,14 @@ else
   enable_if_exists CONFIG_PACKAGE_wpad-basic-mbedtls
 fi
 
-make defconfig || true
-grep -q '^CONFIG_TARGET_DEVICE_qualcommax_ipq50xx_DEVICE_cmcc_pz-l8=y' .config
+make defconfig
+if ! grep -q '^CONFIG_TARGET_qualcommax_ipq50xx_DEVICE_cmcc_pz-l8=y' .config; then
+  echo "ERROR: PZ-L8 device target not selected in .config" >&2
+  grep '^CONFIG_TARGET' .config | head -30 >&2
+  exit 1
+fi
 echo "Key config:"
-grep -E '^CONFIG_TARGET_DEVICE_.*pz-l8|^CONFIG_PACKAGE_(wpad|ath11k-firmware|luci-theme-fanchmwrt|fwxd)' .config || true
+grep -E '^CONFIG_TARGET_.*pz-l8|^CONFIG_PACKAGE_(wpad|ath11k-firmware|luci-theme-fanchmwrt|fwxd)' .config || true
 
 echo "=== [7/7] Build with $JOBS jobs ==="
 make -j"$JOBS"
