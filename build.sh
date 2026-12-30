@@ -29,6 +29,10 @@ cp "$PATCHES/440-FM25LS01.patch" \
    target/linux/generic/backport-6.12/499-v6.12-mtd-spinand-add-support-for-FudanMicro-FM25LS01.patch
 # Full ath11k caldata + MAC + regdomain for both radios.
 patch -p1 --forward < "$PATCHES/001-pz-l8-caldata.patch"
+# Upstream PZ-L8 DTS disables q6v5_wcss + both wifi nodes; enable them.
+patch -p1 --forward < "$PATCHES/002-pz-l8-enable-wifi.patch"
+# PZ-L8 116M single rootfs partition: skip dual-partition SMEM detection.
+patch -p1 --forward < "$PATCHES/003-pz-l8-single-rootfs-upgrade.patch"
 
 echo "=== [4/7] Download PZ-L8 ath11k board data (BDF) ==="
 mkdir -p files/lib/firmware/ath11k/IPQ5018/hw1.0 files/lib/firmware/ath11k/QCN6122/hw1.0
