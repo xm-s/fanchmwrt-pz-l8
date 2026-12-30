@@ -50,7 +50,11 @@ CONFIG_TARGET_DEVICE_qualcommax_ipq50xx_DEVICE_cmcc_pz-l8=y
 CONFIG_DEVEL=y
 CONFIG_CCACHE=y
 EOF
-make defconfig
+# Upstream FanchmWrt feeds contain a few packages with self-referential Kconfig
+# DEPENDS (luci-app-weechat, snort3, dnsdist-full, knot-resolver, openappid).
+# kconfig prints "recursive dependency detected" and returns 1 although
+# ".config" is written correctly, so tolerate that exit code and verify below.
+make defconfig || true
 
 enable_if_exists() {
   local sym="$1"
@@ -82,7 +86,7 @@ else
   enable_if_exists CONFIG_PACKAGE_wpad-basic-mbedtls
 fi
 
-make defconfig
+make defconfig || true
 grep -q '^CONFIG_TARGET_DEVICE_qualcommax_ipq50xx_DEVICE_cmcc_pz-l8=y' .config
 echo "Key config:"
 grep -E '^CONFIG_TARGET_DEVICE_.*pz-l8|^CONFIG_PACKAGE_(wpad|ath11k-firmware|luci-theme-fanchmwrt|fwxd)' .config || true
