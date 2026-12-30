@@ -1,0 +1,95 @@
+name: Build FanchmWrt for CMCC PZ-L8 (V2)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: FanchmWrt source branch
+        required: false
+        default: fanchmwrt-25.12.7
+      jobs:
+        description: Parallel make jobs
+        required: false
+        default: '3'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-fanchmwrt-pz-l8
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build on ubuntu-22.04
+    runs-on: ubuntu-22.04
+    timeout-minutes: 720
+    env:
+      FANCHMWRT_BRANCH: ${{ inputs.branch || 'fanchmwrt-25.12.7' }}
+      MAKE_JOBS: ${{ inputs.jobs || '3' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - name: Show environment
+        run: |
+          df -h /
+          free -h
+          nproc
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: fanchmwrt-src/.ccache
+          key: ccache-pzl8-${{ hashFiles('build.sh', 'patches/**') }}
+          restore-keys: |
+            ccache-pzl8-
+
+      - name: Cache downloaded source tarballs
+        uses: actions/cache@v4
+        with:
+          path: fanchmwrt-src/dl
+          key: dl-pzl8-25.12.7-v1
+          restore-keys: |
+            dl-pzl8-
+
+      - name: Build firmware
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: fanchmwrt-cmcc_pz-l8
+          path: |
+            fanchmwrt-src/bin/targets/qualcommax/ipq50xx/*cmcc_pz-l8*
+            fanchmwrt-src/.config
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "### FanchmWrt / CMCC PZ-L8 build" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Branch: \`$FANCHMWRT_BRANCH\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Jobs: \`$MAKE_JOBS\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Status: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          if [ -d fanchmwrt-src/bin/targets/qualcommax/ipq50xx ]; then
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            ls -lh fanchmwrt-src/bin/targets/qualcommax/ipq50xx/*cmcc_pz-l8* >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
