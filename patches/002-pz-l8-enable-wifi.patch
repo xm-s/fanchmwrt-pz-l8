@@ -1,0 +1,28 @@
+--- a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq5018-pz-l8.dts
++++ b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq5018-pz-l8.dts
+@@ -359,7 +359,7 @@
+  * disable Wi-Fi related peripherals at the moment.
+  */
+ &q6v5_wcss {
+-	status = "disabled";
++	status = "okay";
+ };
+ 
+ &wifi {
+@@ -371,7 +371,7 @@
+ 
+ 	ieee80211-freq-limit = <2400000 2483000>;
+ 
+-	status = "disabled";
++	status = "okay";
+ };
+ 
+ &wifi1 {
+@@ -385,5 +385,5 @@
+ 
+ 	ieee80211-freq-limit = <5150000 5730000>;
+ 
+-	status = "disabled";
+-};
++	status = "okay";
++};
