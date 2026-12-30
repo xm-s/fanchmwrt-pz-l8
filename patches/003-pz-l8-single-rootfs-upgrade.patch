@@ -1,0 +1,11 @@
+--- a/target/linux/qualcommax/ipq50xx/base-files/lib/upgrade/platform.sh
++++ b/target/linux/qualcommax/ipq50xx/base-files/lib/upgrade/platform.sh
+@@ -189,7 +189,7 @@
+ 		[ -z "$delay" ] || [ "$delay" -eq "0" ] && \
+ 			fw_setenv bootdelay 3
+ 
+-		elecom_upgrade_prepare
++		CI_UBIPART="rootfs"
+ 
+ 		remove_oem_ubi_volume bt_fw
+ 		remove_oem_ubi_volume ubi_rootfs
